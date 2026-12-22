@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>אני על</title>
+<meta name="description" content="ניווט בישראל לפי הכלי שאני עליו">
+<meta name="claude:search" content="אפליקציית ניווט לישראל לפי סוג הכלי: רכב, אופנוע, קטנוע, אופניים, רייזר וטרקטורון. מפה, חיפוש יעד, מסלול שעוקף כבישים אסורים, מצלמות קבועות, מקלט קרוב ושליחת מיקום. דומה לווייז.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="אני על">
+<meta name="theme-color" content="#F4F3FB" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0C1424" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><canvas id="map" aria-label="מפת ישראל"></canvas></div>
+<div id="load"><div>טוענים את המפה של ישראל…</div><div class="bar"><i id="lb"></i></div></div>
+
+<div class="top">
+  <div class="toprow">
+    <button class="vbtn" id="vbtn" aria-label="החלפת כלי"></button>
+    <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="לאן נוסעים?" autocomplete="off" aria-label="חיפוש יעד"></label>
+  </div>
+  <div id="res" class="results" hidden></div>
+</div>
+
+<div id="pin" class="pin" hidden></div>
+<div class="zoom"><button id="loc" aria-label="המיקום שלי"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button id="zi" aria-label="הגדלה">+</button><button id="zo" aria-label="הקטנה">−</button></div>
+<div class="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Geofabrik 2026-12-19</div>
+
+<div class="sheet" id="sheet">
+  <div class="acts2">
+    <button class="act sh" id="bshel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8.500v7M8.5 12h7"/></svg>מקלט קרוב</button>
+    <button class="act" id="bshare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>שליחת מיקום</button>
+    <button class="act" id="blay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></svg>מה מוצג</button>
+  </div>
+  <div id="layers" hidden><div class="row" id="lay" style="flex-wrap:wrap"></div><div class="legend" id="leg" style="margin-top:10px"></div></div>
+</div>
+
+<div class="nav" id="nav" hidden>
+  <div class="nstack">
+    <div class="ntop"><svg id="narrow" style="transition:transform .3s" width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6"/></svg>
+      <div class="tx"><span class="big" id="ndist"></span><small id="nname"></small></div><span class="mode" id="nmode"></span></div>
+    <div class="cam" id="cam" hidden></div>
+    <div class="gps" id="gps" hidden></div>
+  </div>
+  <div class="rbtns"><button class="rnd" id="mute"></button><button class="rnd" id="bdark" aria-label="מסך שחור"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.500A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.500z"/></svg></button><div class="cmp" id="cmp" aria-label="מצפן"><svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 5l6 15h-12z" fill="#E5384F"/><path d="M20 35l-6-15h12z" fill="#B7B9D0"/></svg></div><div class="lim" id="lim" hidden><span id="limv"></span></div><div class="spd" id="spd" hidden><span id="spdv">0</span><small>קמ״ש</small></div></div>
+  <div class="nbot">
+    <div class="r1"><div class="eta"><b id="neta"></b><small id="nsub"></small></div><div class="dst"><b id="ntl"></b><span id="nad"></span></div></div>
+    <div class="tx2" id="nsub2"></div>
+    <div class="r2"><a class="go" id="nsv" target="_blank" rel="noopener" hidden>תמונה של המקום</a><button class="go alt" id="nend">סיום ניווט</button></div>
+  </div>
+</div>
+
+<div id="dark" hidden><svg id="da" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5M6 11l6-6 6 6"/></svg><b id="dd"></b><span id="dt"></span><i id="di"></i><em>נגיעה במסך מחזירה את המפה. לא לנעול את הטלפון.</em></div>
+
+<div class="full" id="choose" hidden><h1 id="vtitle"></h1><p id="vtext"></p><div class="vgrid" id="vgrid"></div><p>האפליקציה עוזרת לבחור דרך, אבל התמרורים בשטח הם שקובעים.</p></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

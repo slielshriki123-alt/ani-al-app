@@ -12,10 +12,10 @@ const VICO={
  bike:ic('<circle cx="11" cy="32" r="8"/><circle cx="37" cy="32" r="8"/><path d="M11 32l7-14h14l5 14M18 18l6 14 8-14M24 32H11M30 12h4l-2 6M15 15h6"/>'),
  rzr:ic('<circle cx="11" cy="33" r="6"/><circle cx="37" cy="33" r="6"/><path d="M17 33h14M5 27l4-5h9l4-11h13l3 11 5 3v3M18 22h20M22 11l5 11"/>'),
  atv:ic('<circle cx="11" cy="33" r="7"/><circle cx="37" cy="33" r="7"/><path d="M18 33h12M5 23c5-3 10-2 13 2h10c3-4 8-6 14-3M18 25l-3-6h11M28 25l3-12h5M29 14l-4-1"/>')};
-const LAY=[['legal','איפה מותר לי'],['cams','מצלמות'],['shel','מקלטים'],['trails','דרכי שטח ושבילים'],['local','רחובות מקומיים']];
+const LAY=[['legal','איפה מותר לי'],['trails','דרכי שטח ושבילים'],['local','רחובות מקומיים']];
 const ls={get(k,d){try{const v=localStorage.getItem('anial.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem('anial.'+k):localStorage.setItem('anial.'+k,JSON.stringify(v))}catch(e){}}};
 const saved=ls.get('veh',null);
-const st={veh:VNAME[saved]?saved:'car',alarm:false,lay:{legal:true,trails:true,local:true,cams:true,shel:false},x:.5,y:.5,z:11,dpr:1,w:0,h:0,pin:null,me:null,mute:ls.get('mute',false)};
+const st={veh:VNAME[saved]?saved:'car',alarm:false,lay:{legal:true,trails:true,local:true,shel:false},x:.5,y:.5,z:11,dpr:1,w:0,h:0,pin:null,me:null,mute:ls.get('mute',false)};
 const mx=lon=>(lon+180)/360, my=lat=>{const s=Math.sin(lat*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
 const ilon=x=>x*360-180, ilat=y=>{const n=Math.PI-2*Math.PI*y;return 180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n)))};
 {const v=ls.get('view',null)||[32.08,34.82,11];st.x=mx(v[1]);st.y=my(v[0]);st.z=v[2]}
@@ -56,7 +56,7 @@ async function load(){
   const opt=async f=>{try{await f()}catch(e){console.warn(e)}dirty()};
   await opt(async()=>{PL=await getJSON('data/places.json');PLs=null;SI=null});
   await opt(async()=>{SH=await getJSON('data/shelters.json')});
-  await opt(async()=>{const c=await getJSON('data/cameras.json');CAM=c.cams||[];camInfo=c;chips()});
+  await opt(async()=>{const c=await getJSON('data/cameras.json');CAM=c.cams||[];camInfo=c;dirty()});
   await opt(async()=>{BI=await getJSON('data/bt/index.json')});
   await opt(async()=>{const L=await getJSON('data/lines.json');LN={};for(const k in L)LN[k]=L[k].map(d=>{const n=d.length/2,x=new Float32Array(n),y=new Float32Array(n);let x0=1,x1=0,y0=1,y1=0;
     for(let i=0;i<n;i++){const a=i?d[0]+d[2*i]:d[0],b=i?d[1]+d[2*i+1]:d[1];x[i]=mx(b/1e5);y[i]=my(a/1e5);if(x[i]<x0)x0=x[i];if(x[i]>x1)x1=x[i];if(y[i]<y0)y0=y[i];if(y[i]>y1)y1=y[i]}return{x,y,x0,x1,y0,y1}})});
@@ -293,7 +293,7 @@ function frame(){if(need&&COL.land)draw();requestAnimationFrame(frame)}
 const CCOL={orange:'#F28A30',gray:'#8A8FA3',blue:'#2E6BD8',yellow:'#F2C230',white:'#FFFFFF'};
 const CNAME={orange:'כתומה',gray:'אפורה',blue:'כחולה',yellow:'צהובה',white:'לבנה'};
 function drawCams(ox,oy,s,nv){
-  if(!CAM.length||!st.lay.cams||st.z<8.5&&!nv)return;const r=st.z<11?4:st.z<13?8:13;
+  if(!CAM.length||st.z<8.5&&!nv)return;const r=st.z<11?4:st.z<13?8:13;
   for(const c of CAM){const X=ox+mx(c[1])*s,Y=oy+my(c[0])*s,m=nv?Math.max(st.w,st.h):20;if(X<-m||Y<-m||X>st.w+m||Y>st.h+m)continue;
     cx.save();cx.translate(X,Y);if(nv)cx.rotate(nv.phi);cx.fillStyle=CCOL[c[4]]||CCOL.orange;cx.strokeStyle='#1C1B33';cx.lineWidth=r>5?2:1;
     cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.stroke();
@@ -358,13 +358,13 @@ function legalText(g,i){
 const fmtD=m=>m>=1000?(m/1000).toFixed(m>=10000?0:1)+' ק״מ':(m>=100?Math.round(m/10)*10:Math.round(m))+' מ׳';
 const fmtMin=m=>m>=60?Math.floor(m/60)+' שע׳'+(m%60?' '+(m%60)+' דק׳':''):m+' דק׳';
 const clock=sec=>{const d=new Date(Date.now()+sec*1000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-function card(html){const el=$('pin');el.innerHTML='<div>'+html+'</div>';el.hidden=false;const x=el.querySelector('.x');if(x)x.onclick=closeCard;return el}
-function closeCard(){$('pin').hidden=true;st.pin=null;st.route=null;rq++;dirty()}
+function card(html){st.lay.shel=false;const el=$('pin');el.innerHTML='<div>'+html+'</div>';el.hidden=false;const x=el.querySelector('.x');if(x)x.onclick=closeCard;return el}
+function closeCard(){st.lay.shel=false;$('pin').hidden=true;st.pin=null;st.route=null;rq++;dirty()}
 let rq=0;
 function showPin(lat,lon,hit,title){
   st.route=null;rq++;
   let name=title||'נקודה על המפה',extra='';
-  const c=st.lay.cams&&CAM.find(c=>meters(mx(c[1]),my(c[0]),mx(lon),my(lat))<18e6/scale()/.4);
+  const c=CAM.find(c=>meters(mx(c[1]),my(c[0]),mx(lon),my(lat))<18e6/scale()/.4);
   if(hit){const[g,i]=hit,nm=g.name[i]||'',rf=g.ref[i]&&!nm.includes(g.ref[i])?' · כביש '+g.ref[i]:'';
     if(!title)name=(nm||HW[g.cls[i]])+rf;
     extra=esc(HW[g.cls[i]]+(g.ms[i]?' · מותר עד '+g.ms[i]+' קמ״ש':'')+(g.ow[i]?' · חד־סטרי':''))+'<br>'+esc(legalText(g,i))}
@@ -414,15 +414,15 @@ function choose(first){
   $('vtext').textContent=first?'בוחרים פעם אחת, והמסלולים יתאימו לכלי. אפשר להחליף בכל רגע מהכפתור הסגול במפה.':'המסלול יתאים לכלי שתבחרו.';
   const g=$('vgrid');g.innerHTML='';
   VEH.forEach(([k,t])=>{const b=document.createElement('button');b.className='vcard';b.innerHTML=VICO[k]+'<span>'+esc(t)+'</span>';b.setAttribute('aria-pressed',!first&&st.veh===k);
-    b.onclick=()=>{const ch=st.veh!==k;st.veh=k;ls.set('veh',k);$('choose').hidden=true;vehBtn();chips();dirty();if(first)startGPS();
+    b.onclick=()=>{const ch=st.veh!==k;st.veh=k;ls.set('veh',k);$('choose').hidden=true;vehBtn();chips();dirty();if(first)askLoc();
       if(ch&&dest&&st.route)plan(dest.lat,dest.lon,dest.name);else if(st.pin&&!st.route&&!$('pin').hidden&&$('pgo')&&ch)showPin(ilat(st.pin.y),ilon(st.pin.x),nearest(st.pin.x,st.pin.y,16/scale()))};
     g.appendChild(b)});
   $('choose').hidden=false}
 $('vbtn').onclick=()=>choose(false);
 function chips(){
   const l=$('lay');l.innerHTML='';
-  LAY.forEach(([k,t])=>{if(k==='cams'&&!CAM.length)return;const b=document.createElement('button');b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',st.lay[k]);
-    b.onclick=()=>{st.lay[k]=!st.lay[k];if(k==='shel'&&st.lay.shel&&st.z<12)toast('התקרבו במפה כדי לראות מקלטים');chips();dirty()};l.appendChild(b)});
+  LAY.forEach(([k,t])=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.setAttribute('aria-pressed',st.lay[k]);
+    b.onclick=()=>{st.lay[k]=!st.lay[k];chips();dirty()};l.appendChild(b)});
   $('leg').innerHTML=(st.lay.legal?'<span><i style="background:var(--no)"></i>אסור או לא מתאים ל'+VNAME[st.veh]+'</span><span><i style="background:var(--mint)"></i>'+(st.veh==='bike'?'רחוב שקט / שביל':'דרך שטח מתאימה')+'</span>':'')+(st.lay.trails?'<span><i style="background:var(--trail)"></i>דרך עפר</span>':'');
   requestAnimationFrame(resize)}
 $('blay').onclick=()=>{$('layers').hidden=!$('layers').hidden;requestAnimationFrame(resize)};
@@ -440,10 +440,10 @@ function startGPS(){
 function stopGPS(){if(GW!==null){navigator.geolocation.clearWatch(GW);GW=null}}
 let centred=false;
 function onPos(p){const c=p.coords,la=c.latitude,lo=c.longitude,now=Date.now(),old=st.me;
-    let sp=c.speed!=null&&c.speed>=0?c.speed:null,hd=c.heading!=null&&!isNaN(c.heading)&&c.heading>=0&&(sp||0)>1.5?c.heading*Math.PI/180:null;
+    let ax=mx(lo),ay=my(la),sp=c.speed!=null&&c.speed>=0?c.speed:null,hd=c.heading!=null&&!isNaN(c.heading)&&c.heading>=0&&(sp||0)>1.5?c.heading*Math.PI/180:null;
     if(old&&(sp==null||hd==null)){const d=meters(old.x,old.y,mx(lo),my(la)),dt=(now-old.t)/1000;
-      if(sp==null&&dt>.3)sp=Math.min(60,d/dt);if(hd==null&&d>12)hd=Math.atan2(mx(lo)-old.x,-(my(la)-old.y))}
-    st.me={lat:la,lon:lo,x:mx(lo),y:my(la),acc:c.accuracy||30,sp:sp||0,hd:hd!=null?hd:(old&&(sp||0)<1.5?old.hd:null),t:now};ls.set('gps',1);
+      if(sp==null&&dt>.3)sp=Math.min(60,d/dt);if(hd==null){const a=meters(old.ax,old.ay,mx(lo),my(la));if(a>12)hd=Math.atan2(mx(lo)-old.ax,-(my(la)-old.ay));else{ax=old.ax;ay=old.ay;if((sp||0)>=1.5)hd=old.hd}}}
+    st.me={ax,ay,lat:la,lon:lo,x:mx(lo),y:my(la),acc:c.accuracy||30,sp:sp||0,hd:hd!=null?hd:(old&&(sp||0)<1.5?old.hd:null),t:now};ls.set('gps',1);
     $('loc').style.color='#2E6BD8';for(const f of firstFix)f[0](st.me);firstFix=[];
     if(!inIsrael(la,lo)){if(!centred){centred=true;toast('המיקום שלך מחוץ לאזור המפה (ישראל בלבד)')}return}
     if(!centred&&!st.nav&&!st.pin&&!st.route){centred=true;st.x=st.me.x;st.y=st.me.y;st.z=Math.max(st.z,15)}
@@ -452,8 +452,20 @@ function watch(){
   GW=navigator.geolocation.watchPosition(onPos,
    e=>{const f=firstFix;firstFix=[];for(const x of f)x[1](e);if(e.code===1){stopGPS();ls.set('gps',null)}},
    {enableHighAccuracy:true,maximumAge:1000,timeout:20000})}
-const gpsMsg=e=>e&&e.code===1?'המיקום חסום. באייפון: הגדרות ← פרטיות ואבטחה ← שירותי מיקום ← אתרי Safari ← ״בעת השימוש״, ואז לפתוח שוב.':'עוד אין קליטת GPS. כדאי לצאת לשטח פתוח ולנסות שוב.';
-$('loc').onclick=()=>{centred=true;startGPS().then(m=>{if(!inIsrael(m.lat,m.lon))return;st.x=m.x;st.y=m.y;st.z=Math.max(st.z,15);dirty()}).catch(e=>toast(gpsMsg(e),8000))};
+const gpsMsg=e=>e&&e.code===1?'האייפון לא נותן לאפליקציה את המיקום.':'עוד אין קליטת GPS. כדאי לצאת לשטח פתוח ולנסות שוב.';
+const locSteps='<div class="sub">האייפון חוסם את השאלה, ואפשר לפתוח אותה רק בהגדרות. עושים את זה פעם אחת:</div><ol class="steps"><li>פותחים <b>הגדרות</b> באייפון</li><li><b>פרטיות ואבטחה</b>, ואז <b>שירותי מיקום</b></li><li>מוודאים שהמתג למעלה <b>דולק</b></li><li>לוחצים על <b>אתרי Safari</b> ובוחרים <b>בעת השימוש באפליקציה</b></li><li>חוזרים לכאן ולוחצים <b>לנסות שוב</b></li></ol>';
+/* The question comes from us first; the tap on "yes" opens the iPhone's own question. */
+function gotLoc(){if(st.pin||st.route||st.nav)return;closeCard();toast('המיקום פועל')}
+function askLoc(){if(st.nav)return;card('<b>לשתף את המיקום שלך עם האפליקציה?</b><div class="sub">כך האפליקציה תראה איפה אתם, תנווט ותתריע לפני מצלמות. המיקום נשאר בטלפון ולא נשלח לאף אחד.</div><div class="sub">אחרי ״כן״ האייפון ישאל שוב. לוחצים שם <b>אישור</b>.</div><div class="acts"><button class="go" id="ly">כן, לשתף</button><button class="go x">לא עכשיו</button></div>');
+  $('ly').onclick=()=>{const b=$('ly');b.disabled=true;b.textContent='מחכים לאישור…';locate().then(gotLoc).catch(locFail)}}
+function locate(){centred=true;return startGPS().then(m=>{if(inIsrael(m.lat,m.lon)){st.x=m.x;st.y=m.y;st.z=Math.max(st.z,15);dirty()}return m})}
+let blocked=false;
+function locFail(e){if(!e||e.code!==1){if($('ly'))closeCard();toast(gpsMsg(e),8000);return}
+  blocked=true;card('<b>המיקום עדיין חסום</b>'+locSteps+'<div class="acts"><button class="go" id="lr">לנסות שוב</button><button class="go x">סגירה</button></div>');$('lr').onclick=retryLoc}
+/* Safari remembers a "no" until the page reloads, so a second try reloads and asks right away */
+function retryLoc(){ls.set('gps',1);location.reload()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&blocked&&!st.nav)startGPS().then(()=>{blocked=false;gotLoc()}).catch(()=>{})});
+$('loc').onclick=()=>locate().catch(locFail);
 
 /* ---------- sharing a point ---------- */
 function shareCard(lat,lon,name){
@@ -461,13 +473,40 @@ function shareCard(lat,lon,name){
   const text=(mine?'אני כאן עכשיו 📍':'נקודה: '+name+' 📍')+'\nhttps://maps.google.com/?q='+p+(here?'\nבאפליקציה שלי: '+here:'');
   card('<b>'+(mine?'שיתוף המיקום שלי':'שיתוף הנקודה')+'</b><div class="sub">נשלח קישור לנקודה הזאת בלבד. הוא לא זז איתך.</div><div class="acts"><a class="go" id="wa" target="_blank" rel="noopener">שליחה בוואטסאפ</a>'+(navigator.share?'<button class="go alt" id="osh">אפליקציה אחרת</button>':'')+'<button class="go x">סגירה</button></div>');
   $('wa').href='https://wa.me/?text='+encodeURIComponent(text);if($('osh'))$('osh').onclick=()=>navigator.share({text}).catch(()=>{})}
-$('bshare').onclick=()=>{toast('מחפש את המיקום שלך…');startGPS().then(m=>{$('toast').hidden=true;shareCard(m.lat,m.lon,null)}).catch(e=>toast(gpsMsg(e),8000))};
+$('bshare').onclick=()=>{toast('מחפש את המיקום שלך…');startGPS().then(m=>{$('toast').hidden=true;shareCard(m.lat,m.lon,null)}).catch(e=>{$('toast').hidden=true;locFail(e)})};
 
 /* ---------- voice ---------- */
 let VO=null;const SY=window.speechSynthesis;
 function pickVoice(){if(!SY)return;const v=SY.getVoices();VO=v.find(x=>/^he|^iw/i.test(x.lang))||null}
 if(SY){pickVoice();SY.addEventListener&&SY.addEventListener('voiceschanged',pickVoice)}
-const say=(t,force)=>{window.__said&&window.__said.push(t);if(!SY||(st.mute&&!force))return;try{SY.cancel();SY.resume();const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';if(VO)u.voice=VO;u.rate=1;SY.speak(u)}catch(e){}};
+const say=(t,force,after)=>{window.__said&&window.__said.push(t);if(!SY||(st.mute&&!force))return;try{if(!after)SY.cancel();SY.resume();const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';if(VO)u.voice=VO;u.rate=1;SY.speak(u)}catch(e){}};
+/* iPhone allows sound only after a touch, so the first touch opens it */
+let AC=null;const openSound=()=>{try{if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(A)AC=new A();if(SY&&!SY.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;SY.speak(u)}}if(AC&&AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}};
+addEventListener('pointerup',openSound,true);
+function chime(strong){window.__chimes=(window.__chimes||0)+1;if(st.mute||!AC)return;try{if(AC.state!=='running')AC.resume().catch(()=>{});
+  (strong?[1175,1175,1175]:[880,1175]).forEach((f,i)=>{const t=AC.currentTime+.03+i*.19,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.45,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.17);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.18)})}catch(e){}}
+
+/* ---------- camera alert: a sound, a short voice line and a countdown, about 14 seconds before the camera ---------- */
+const camSaid=new Map(),camDist=v=>Math.max(220,Math.min(500,v*14));
+const camLine=(c,d,l)=>camText(c)+(CNAME[c[4]]?' '+CNAME[c[4]]:'')+' בעוד '+fmtD(d)+(l?' · מותר '+l:'');
+function camAlert(el,c,d,l,v){ // c: camera or null, d: metres left, l: speed limit or 0, v: metres per second
+  el.hidden=!c;if(!c){el.c=null;return}
+  const over=!!l&&v*3.6>l+3;
+  if(el.c!==c){el.c=c;el.d0=Math.max(d,60);el.innerHTML='<span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.600"/></svg></span><span class="ct"><b></b><small></small></span><span class="cl"></span><i class="cb"></i>';el.querySelector('small').textContent=camText(c)+(CNAME[c[4]]?' '+CNAME[c[4]]:'')}
+  el.querySelector('b').textContent=d<25?'ממש כאן':'בעוד '+fmtD(d);const L=el.querySelector('.cl');L.hidden=!l;L.textContent=l||'';
+  el.querySelector('.cb').style.width=Math.max(0,Math.min(100,100*d/el.d0))+'%';el.classList.toggle('over',over);
+  const now=Date.now(),q=camSaid.get(c);
+  if(!q||now-q.t>3e5){camSaid.set(c,{t:now,near:false});chime();say(camText(c)+' לפניכם'+(l?', מותר '+l:'')+(over?'. האטו':''),false,true)}
+  else if(!q.near&&over&&d<Math.max(80,v*6)){q.near=true;chime(true)}}
+/* driving without a route, or off it: the camera must be ahead, on our line and facing our direction */
+function camAhead(m){if(!m||m.hd==null||m.sp<4||m.acc>60||Date.now()-m.t>6000)return null;
+  const D=camDist(m.sp),sx=Math.sin(m.hd),sy=-Math.cos(m.hd);let b=null;
+  for(const c of CAM){const X=mx(c[1]),Y=my(c[0]),d=meters(m.x,m.y,X,Y);if(d>D)continue;const k=d/(Math.hypot(X-m.x,Y-m.y)||1),f=((X-m.x)*sx+(Y-m.y)*sy)*k,o=Math.abs((X-m.x)*sy-(Y-m.y)*sx)*k;
+    if(f<-10||o>Math.max(35,f*.12)||c[5]!=null&&Math.cos(m.hd-c[5]*Math.PI/180)<.5)continue;if(!b||f<b.d)b={c,d:Math.max(0,f)}}
+  return b}
+function freeCam(){const m=st.me,on=!st.nav&&m&&m.sp>=4&&Date.now()-m.t<6000,a=on?camAhead(m):null;camAlert($('cam2'),a&&a.c,a?a.d:0,a&&a.c[2]==='speed'?a.c[3]:0,on?m.sp:0);
+  if(!st.nav){if(on){freeT=Date.now();wake(true)}else if(WL&&Date.now()-freeT>12e4)wake(false)}}
+let freeT=0;setInterval(freeCam,1000);
 const sayD=m=>m>=1500?'בעוד '+(Math.round(m/500)/2)+' קילומטר':m>=850?'בעוד קילומטר':'בעוד '+Math.max(50,Math.round(m/50)*50)+' מטר';
 const ORD=['','הראשונה','השנייה','השלישית','הרביעית','החמישית','השישית','השביעית'];
 function turnText(t){const R=t.a>0,to=t.n?(/^\d+$/.test(t.n)?' אל כביש '+t.n:' אל '+t.n):'';
@@ -507,7 +546,7 @@ async function plan(lat,lon,name){
   let me=null,err=null;try{me=await Promise.race([startGPS(),new Promise((_,b)=>setTimeout(()=>b({code:3}),9000))])}catch(e){err=e}
   if(id!==rq)return;if(me&&!inIsrael(me.lat,me.lon))me=null;
   const A=me?[me.lat,me.lon]:[ilat(st.y),ilon(st.x)];
-  if(!me&&st.pin&&meters(st.x,st.y,st.pin.x,st.pin.y)<150){card('<b>'+esc(name)+'</b><div class="why warn">'+esc(gpsMsg(err))+'</div><div class="acts"><button class="go" id="again">לנסות שוב</button><button class="go x">סגירה</button></div>');$('again').onclick=()=>plan(lat,lon,name);return}
+  if(!me&&st.pin&&meters(st.x,st.y,st.pin.x,st.pin.y)<150){card('<b>'+esc(name)+'</b><div class="why warn">'+esc(gpsMsg(err))+'</div>'+(err&&err.code===1?locSteps:'')+'<div class="acts"><button class="go" id="again">לנסות שוב</button><button class="go x">סגירה</button></div>');$('again').onclick=()=>{if(!err||err.code!==1)return plan(lat,lon,name);ls.set('gps',1);location.href=location.pathname+'?p='+lat.toFixed(5)+','+lon.toFixed(5)};return}
   busy('מחשבים מסלול ל'+VNAME[st.veh]+'… בפעם הראשונה זה לוקח קצת יותר.');
   let R=null;try{R=await call('route',st.veh,A,[lat,lon],me?me.hd:null)}catch(e){if(id===rq)card('<b>לא הצלחנו לטעון את מנוע המסלולים</b><div class="sub">בדקו שיש אינטרנט ונסו שוב.</div><div class="acts"><button class="go x">סגירה</button></div>');return}
   if(id!==rq)return;
@@ -546,7 +585,7 @@ function startNav(R,live,o){
   st.pin=null;st.route=null;st.x=R.px[0];st.y=R.py[0];st.z=o.walk?17:16.3;$('dark').hidden=true;$('cam').hidden=true;
   setNavUI(true);wake(true);if(live&&st.me)navFix();navUpdate();clearInterval(navTimer);navTimer=setInterval(navUpdate,100)}
 function enterDrive(R,live){
-  st.alarm=false;$('nsv').hidden=true;$('nsub2').textContent='';$('nmode').textContent=VNAME[st.veh];$('ntl').textContent=R.destName;$('nad').textContent=live?'':'הדגמה, לא מיקום אמיתי';
+  st.alarm=false;$('cam2').hidden=true;$('nsv').hidden=true;$('nsub2').textContent='';$('nmode').textContent=VNAME[st.veh];$('ntl').textContent=R.destName;$('nad').textContent=live?'':'הדגמה, לא מיקום אמיתי';
   if(live)ls.set('nav',{lat:R.dLat,lon:R.dLon,name:R.destName,veh:st.veh,t:Date.now()});
   const t=R.turns[0];if(t)t.s1=1;startNav(R,live,{});
   const av=R.av&&R.av.roads.filter(o=>o.why==='forbid').map(o=>o.n);
@@ -597,11 +636,10 @@ function navUpdate(){
     const left=R.sec*rem/Math.max(1,R.total);$('neta').textContent=fmtMin(Math.max(1,Math.round(left/60)));$('nsub').textContent=n.live?'הגעה '+clock(left):'הדגמה מואצת';
     if(!n.walk)$('nad').textContent='עוד '+fmtD(rem)+(n.live?'':' · הדגמה')}
   // cameras ahead
-  const c=st.lay.cams&&R.cams&&R.cams.find(c=>c.s>s-10&&c.s-s<Math.max(450,v*18));
-  $('cam').hidden=!c;if(c){const d=Math.max(0,c.s-s),l=c.c[2]==='speed'?c.c[3]||lv:0;$('cam').textContent='📷 '+camText(c.c)+(CNAME[c.c[4]]?' '+CNAME[c.c[4]]:'')+' בעוד '+fmtD(d)+(l?' · מותר '+l:'');
-    if(!c.said&&(!t||R.cum[t.i]-s>v*7||R.cum[t.i]-s<0)){c.said=1;say(sayD(d)+' '+camText(c.c)+(c.c[2]==='speed'&&CNAME[c.c[4]]?' '+CNAME[c.c[4]]:'')+(l?'. מותר עד '+l:''))}}
+  const live=n.live&&st.me,a=n.walk?null:live&&!n.on?camAhead(st.me):(q=>q&&{c:q.c,d:Math.max(0,q.s-s)})(R.cams.find(q=>q.s>s-10&&q.s-s<(n.live?camDist(n.v):600)));
+  const c=a&&a.c,cl=c&&c[2]==='speed'?c[3]||(n.on&&lv)||0:0;camAlert($('cam'),c,c?a.d:0,cl,n.live?n.v:0);$('dark').classList.toggle('cam-on',!!c);
   $('ndist').textContent=big;$('nname').textContent=txt;$('narrow').style.transform='rotate('+Math.round(rot)+'deg)';
-  if(!$('dark').hidden){$('dd').textContent=big;$('dt').textContent=txt;$('da').style.transform='rotate('+Math.round(rot)+'deg)';$('di').textContent=(c?$('cam').textContent+' · ':'')+(n.live&&!n.walk?kmh+' קמ״ש'+(lv?' (מותר '+lv+')':'')+' · ':'')+$('neta').textContent}
+  if(!$('dark').hidden){$('dd').textContent=big;$('dt').textContent=txt;$('da').style.transform='rotate('+Math.round(rot)+'deg)';$('di').textContent=(c?camLine(c,a.d,cl)+' · ':'')+(n.live&&!n.walk?kmh+' קמ״ש'+(lv?' (מותר '+lv+')':'')+' · ':'')+$('neta').textContent}
   else dirty()}
 function exitNav(){clearInterval(navTimer);wake(false);if(SY)SY.cancel();ls.set('nav',null);$('dark').hidden=true;st.nav=null;st.alarm=false;st.z=Math.min(st.z,15);$('gps').hidden=true;setNavUI(false)}
 $('nend').onclick=exitNav;
@@ -611,11 +649,11 @@ $('bdark').onclick=()=>{$('dark').hidden=false;navUpdate()};$('dark').onclick=()
 async function shelter(){
   toast('מחפשים מקלט קרוב…',9000);let m=null,err=null;
   try{m=await Promise.race([startGPS(),new Promise((_,b)=>setTimeout(()=>b({code:3}),9000))])}catch(e){err=e}
-  if(!m){$('toast').hidden=true;st.lay.shel=true;chips();card('<b>צריך מיקום כדי למצוא מקלט</b><div class="why warn">'+esc(gpsMsg(err))+'</div><div class="sub">באזעקה אמיתית: היכנסו מיד למרחב המוגן הקרוב ופעלו לפי פיקוד העורף.</div><div class="acts"><button class="go x">סגירה</button></div>');return}
+  if(!m){$('toast').hidden=true;card('<b>צריך מיקום כדי למצוא מקלט</b><div class="why warn">'+esc(gpsMsg(err))+'</div><div class="sub">באזעקה אמיתית: היכנסו מיד למרחב המוגן הקרוב ופעלו לפי פיקוד העורף.</div>'+(err&&err.code===1?locSteps:'')+'<div class="acts"><button class="go" id="lr">לנסות שוב</button><button class="go x">סגירה</button></div>');st.lay.shel=true;dirty();$('lr').onclick=()=>err&&err.code===1?retryLoc():shelter();return}
   let R=null;try{R=await call('walk',m.lat,m.lon,null)}catch(e){}
   $('toast').hidden=true;
   let b=null,bd=1e9;for(const q of SH){const d=meters(mx(q[1]),my(q[0]),m.x,m.y);if(d<bd){bd=d;b=q}}
-  if(!R||R.total>2500){st.lay.shel=true;chips();card('<b>אין מקלט קרוב ברשימה שלנו</b><div class="sub">'+(b?'הקרוב ביותר ברשימה: '+esc(b[4]||b[3])+', '+esc(b[2])+', '+fmtD(bd)+' בקו ישר. ':'')+'הרשימה מכסה רק חלק מהערים.</div><div class="why warn">באזעקה אמיתית: היכנסו מיד למרחב המוגן הקרוב ופעלו לפי פיקוד העורף.</div><div class="acts"><button class="go x">סגירה</button></div>');return}
+  if(!R||R.total>2500){card('<b>אין מקלט קרוב ברשימה שלנו</b><div class="sub">'+(b?'הקרוב ביותר ברשימה: '+esc(b[4]||b[3])+', '+esc(b[2])+', '+fmtD(bd)+' בקו ישר. ':'')+'הרשימה מכסה רק חלק מהערים.</div><div class="why warn">באזעקה אמיתית: היכנסו מיד למרחב המוגן הקרוב ופעלו לפי פיקוד העורף.</div><div class="acts"><button class="go x">סגירה</button></div>');st.lay.shel=true;dirty();return}
   b=SH[R.shel];toR(R);st.alarm=true;R.destName=b[3]||'מקלט';
   $('nsv').hidden=false;$('nsv').href='https://www.google.com/maps/@?api=1&map_action=pano&viewpoint='+b[0].toFixed(6)+','+b[1].toFixed(6);
   $('nmode').textContent='הליכה';$('ntl').textContent=b[3]||'מקלט';$('nad').textContent=(b[4]||'')+(b[2]?', '+b[2]:'');
@@ -628,10 +666,10 @@ addEventListener('resize',resize);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readCols();dirty()});
 window.__t={st,call,plan,find,view:(la,lo,z)=>{st.x=mx(lo);st.y=my(la);st.z=z;dirty()},get CAM(){return CAM},set CAM(v){CAM=v},toR};
 readCols();vehBtn();muteBtn();chips();resize();frame();
-if(!saved)choose(true);else if(ls.get('gps',null))startGPS().catch(()=>{});
+if(!saved)choose(true);else if(ls.get('gps',null))startGPS().catch(e=>{if(e&&e.code===1&&$('pin').hidden)locFail(e)});
 load().then(()=>{const m=/[?&]p=(-?[\d.]+),(-?[\d.]+)/.exec(location.search);
   if(m&&inIsrael(+m[1],+m[2])){centred=true;st.x=mx(+m[2]);st.y=my(+m[1]);st.z=15.5;st.pin={x:st.x,y:st.y};showPin(+m[1],+m[2],null,'הנקודה ששלחו לך');history.replaceState(null,'',location.pathname);dirty()}
-  else if(!st.nav&&$('pin').hidden&&saved)offerResume();
+  else if(!st.nav&&$('pin').hidden&&saved){offerResume();if($('pin').hidden&&!ls.get('gps',null)&&!st.me)askLoc()}
 }).catch(e=>{$('load').hidden=false;$('load').innerHTML='<div>לא הצלחנו לטעון את המפה</div><small style="color:var(--ink2)">בדקו שיש אינטרנט ורעננו</small>';console.error(e)});
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
